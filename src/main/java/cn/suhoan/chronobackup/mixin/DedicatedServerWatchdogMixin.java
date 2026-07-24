@@ -20,7 +20,7 @@
 
 package cn.suhoan.chronobackup.mixin;
 
-import net.minecraft.server.dedicated.DedicatedServerWatchdog;
+import net.minecraft.server.dedicated.ServerWatchdog;
 import net.minecraft.util.Util;
 import cn.suhoan.chronobackup.Globals;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,11 +31,11 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  * This mixin should numb Watchdog while a backup runs.
  * If works as intended solves issues with watchdog errors
  */
-@Mixin(DedicatedServerWatchdog.class)
+@Mixin(ServerWatchdog.class)
 public class DedicatedServerWatchdogMixin {
 
-    @ModifyVariable(method = "run()V", at = @At(value = "INVOKE_ASSIGN", target = "Lnet/minecraft/util/Util;getMeasuringTimeNano()J"), ordinal = 0, name = "l")
+    @ModifyVariable(method = "run()V", at = @At(value = "INVOKE_ASSIGN", target = "Lnet/minecraft/util/Util;getNanos()J"), ordinal = 0)
     private long redirectedCall(long original) {
-        return Globals.INSTANCE.disableWatchdog ? Util.getMeasuringTimeNano() : original;
+        return Globals.INSTANCE.disableWatchdog ? Util.getNanos() : original;
     }
 }

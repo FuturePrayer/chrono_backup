@@ -22,12 +22,12 @@ package cn.suhoan.chronobackup.client;
 
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
-import me.shedaniel.autoconfig.AutoConfig;
+import me.shedaniel.autoconfig.AutoConfigClient;
 import cn.suhoan.chronobackup.config.ConfigPOJO;
 
 public class ModMenuEntry implements ModMenuApi {
     @Override
     public ConfigScreenFactory<?> getModConfigScreenFactory() {
-        return parent -> AutoConfig.getConfigScreen(ConfigPOJO.class, parent).get();
+        return parent -> AutoConfigClient.getConfigScreen(ConfigPOJO.class, parent).get();
     }
 }

@@ -21,8 +21,8 @@
 package cn.suhoan.chronobackup.commands.manage;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import cn.suhoan.chronobackup.ChronoBackup;
 import cn.suhoan.chronobackup.ChronoLogger;
 import cn.suhoan.chronobackup.core.RestoreableFile;
@@ -33,8 +33,8 @@ import java.util.*;
 public class ListBackupsCommand {
     private final static ChronoLogger log = new ChronoLogger(ChronoBackup.MOD_NAME);
 
-    public static LiteralArgumentBuilder<ServerCommandSource> register() {
-        return CommandManager.literal("list")
+    public static LiteralArgumentBuilder<CommandSourceStack> register() {
+        return Commands.literal("list")
                 .executes(ctx -> { StringBuilder builder = new StringBuilder();
                     var backups = RestoreHelper.getAvailableBackups(ctx.getSource().getServer());
 

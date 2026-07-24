@@ -20,7 +20,7 @@
 
 package cn.suhoan.chronobackup.core;
 
-import  net.minecraft.server.command.ServerCommandSource;
+import  net.minecraft.commands.CommandSourceStack;
 import cn.suhoan.chronobackup.Globals;
 import cn.suhoan.chronobackup.ChronoBackup;
 import cn.suhoan.chronobackup.ChronoLogger;
@@ -42,10 +42,10 @@ public class Cleanup implements Callable<Integer> {
 	private final static ChronoLogger log = new ChronoLogger(ChronoBackup.MOD_NAME);
 	private final static ConfigHelper config = ConfigHelper.INSTANCE;
 
-	private final ServerCommandSource ctx;
+	private final CommandSourceStack ctx;
 	private final String worldName;
 
-	public Cleanup(ServerCommandSource ctx, String worldName) {
+	public Cleanup(CommandSourceStack ctx, String worldName) {
 		this.ctx = ctx;
 		this.worldName = worldName;
 	}
@@ -124,7 +124,7 @@ public class Cleanup implements Callable<Integer> {
 	}
 
 	//1 -> ok, 0 -> err
-	private boolean deleteFile(Path f, ServerCommandSource ctx) {
+	private boolean deleteFile(Path f, CommandSourceStack ctx) {
 		if(Globals.INSTANCE.getLockedFile().filter(p -> p == f).isPresent()) return false;
 		try {
 			Files.delete(f);

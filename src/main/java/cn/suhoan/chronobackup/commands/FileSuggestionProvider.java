@@ -25,7 +25,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.commands.CommandSourceStack;
 import cn.suhoan.chronobackup.Globals;
 import cn.suhoan.chronobackup.core.RestoreableFile;
 import cn.suhoan.chronobackup.core.Utilities;
@@ -33,13 +33,13 @@ import cn.suhoan.chronobackup.core.restore.RestoreHelper;
 
 import java.util.concurrent.CompletableFuture;
 
-public final class FileSuggestionProvider implements SuggestionProvider<ServerCommandSource> {
+public final class FileSuggestionProvider implements SuggestionProvider<CommandSourceStack> {
     private static final FileSuggestionProvider INSTANCE = new FileSuggestionProvider();
 
     public static FileSuggestionProvider Instance() { return INSTANCE; }
 
     @Override
-    public CompletableFuture<Suggestions> getSuggestions(CommandContext<ServerCommandSource> ctx, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder) {
         String remaining = builder.getRemaining();
 
         var files = RestoreHelper.getAvailableBackups(ctx.getSource().getServer());

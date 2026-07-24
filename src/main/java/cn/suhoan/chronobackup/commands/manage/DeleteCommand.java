@@ -23,8 +23,8 @@ package cn.suhoan.chronobackup.commands.manage;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import cn.suhoan.chronobackup.Globals;
 import cn.suhoan.chronobackup.ChronoBackup;
 import cn.suhoan.chronobackup.ChronoLogger;
@@ -43,15 +43,15 @@ import java.util.Optional;
 public class DeleteCommand {
     private final static ChronoLogger log = new ChronoLogger(ChronoBackup.MOD_NAME);
 
-    public static LiteralArgumentBuilder<ServerCommandSource> register() {
-        return CommandManager.literal("delete")
-                .then(CommandManager.argument("file", StringArgumentType.word())
+    public static LiteralArgumentBuilder<CommandSourceStack> register() {
+        return Commands.literal("delete")
+                .then(Commands.argument("file", StringArgumentType.word())
                         .suggests(FileSuggestionProvider.Instance())
                         .executes(ctx -> execute(ctx.getSource(), StringArgumentType.getString(ctx, "file")))
                 );
     }
 
-    private static int execute(ServerCommandSource source, String fileName) throws CommandSyntaxException {
+    private static int execute(CommandSourceStack source, String fileName) throws CommandSyntaxException {
         LocalDateTime dateTime;
 
         try {
@@ -72,7 +72,7 @@ public class DeleteCommand {
                             log.sendInfo(source, "File {} successfully deleted!", file);
 
                             if(Utilities.wasSentByPlayer(source))
-                                log.info("Player {} deleted {}.", source.getPlayer().getName(), file);
+                                log.info("Player {} deleted {}.", source.getPlayer().getScoreboardName(), file);
                         } catch (IOException e) {
                             log.sendError(source, "Something went wrong while deleting file!");
                         }

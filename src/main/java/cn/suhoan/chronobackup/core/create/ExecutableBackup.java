@@ -21,7 +21,7 @@
 package cn.suhoan.chronobackup.core.create;
 
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.commands.CommandSourceStack;
 import cn.suhoan.chronobackup.Globals;
 import cn.suhoan.chronobackup.ChronoBackup;
 import cn.suhoan.chronobackup.ChronoLogger;
@@ -47,7 +47,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
 
 public record ExecutableBackup(@NotNull MinecraftServer server,
-                            ServerCommandSource commandSource,
+                            CommandSourceStack commandSource,
                             ActionInitiator initiator,
                             boolean save,
                             boolean cleanup,
@@ -99,13 +99,13 @@ public record ExecutableBackup(@NotNull MinecraftServer server,
             //I think I should synchronise these two next calls...
 
             //Execute following call on the server executor
-            server.submitAndJoin(() -> {
+            server.executeIfPossible(() -> {
                 if (save) { //save the world
                     // We need to flush everything as next thing we'll be copying all the files.
                     // this is mostly the reason for #81 - minecraft doesn't flush during scheduled saves.
                     log.sendInfoAL(this.commandSource, "Saving server...");
 
-                    server.saveAll(true, true, false);
+                    server.saveAllChunks(true, true, false);
                 }
                 state.set(Optional.of(WorldSavingState.disable(server)));
             });
@@ -182,7 +182,7 @@ public record ExecutableBackup(@NotNull MinecraftServer server,
     }
     public static class Builder {
         private MinecraftServer server;
-        private ServerCommandSource commandSource;
+        private CommandSourceStack commandSource;
         private ActionInitiator initiator;
         private boolean save;
         private boolean cleanup;
@@ -207,7 +207,7 @@ public record ExecutableBackup(@NotNull MinecraftServer server,
             return new ExecutableBackup.Builder();
         }
 
-        public ExecutableBackup.Builder setCommandSource(ServerCommandSource commandSource) {
+        public ExecutableBackup.Builder setCommandSource(CommandSourceStack commandSource) {
             this.commandSource = commandSource;
             return this;
         }
@@ -254,7 +254,7 @@ public record ExecutableBackup(@NotNull MinecraftServer server,
 
             if (server == null) {
                 if (commandSource != null) setServer(commandSource.getServer());
-                else throw new RuntimeException("Neither MinecraftServer or ServerCommandSource were provided!");
+                else throw new RuntimeException("Neither MinecraftServer or CommandSourceStack were provided!");
             }
 
             ExecutableBackup v =  new ExecutableBackup(server, commandSource, initiator, save, cleanup, comment, LocalDateTime.now());

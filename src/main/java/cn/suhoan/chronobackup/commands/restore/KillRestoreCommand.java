@@ -21,8 +21,8 @@
 package cn.suhoan.chronobackup.commands.restore;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import cn.suhoan.chronobackup.Globals;
 import cn.suhoan.chronobackup.ChronoBackup;
 import cn.suhoan.chronobackup.ChronoLogger;
@@ -31,8 +31,8 @@ import cn.suhoan.chronobackup.core.restore.AwaitThread;
 
 public class KillRestoreCommand {
     private final static ChronoLogger log = new ChronoLogger(ChronoBackup.MOD_NAME);
-    public static LiteralArgumentBuilder<ServerCommandSource> register() {
-        return CommandManager.literal("killR")
+    public static LiteralArgumentBuilder<CommandSourceStack> register() {
+        return Commands.literal("killR")
                 .executes(ctx -> {
                     if(Globals.INSTANCE.getAwaitThread().filter(Thread::isAlive).isEmpty()) {
                         log.sendInfo(ctx.getSource(), "Failed to stop backup restoration");
@@ -46,7 +46,7 @@ public class KillRestoreCommand {
                     Globals.INSTANCE.setLockedFile(null);
 
                     log.info("{} cancelled backup restoration.", Utilities.wasSentByPlayer(ctx.getSource()) ?
-                            "Player: " + ctx.getSource().getName() :
+                            "Player: " + ctx.getSource().getTextName() :
                             "SERVER"
                     );
 

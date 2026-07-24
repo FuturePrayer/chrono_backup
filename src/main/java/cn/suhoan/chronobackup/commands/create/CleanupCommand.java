@@ -21,8 +21,8 @@
 package cn.suhoan.chronobackup.commands.create;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import cn.suhoan.chronobackup.ChronoBackup;
 import cn.suhoan.chronobackup.ChronoLogger;
 import cn.suhoan.chronobackup.core.Cleanup;
@@ -31,12 +31,12 @@ import cn.suhoan.chronobackup.core.Utilities;
 public class CleanupCommand {
     private final static ChronoLogger log = new ChronoLogger(ChronoBackup.MOD_NAME);
 
-    public static LiteralArgumentBuilder<ServerCommandSource> register() {
-        return CommandManager.literal("cleanup")
+    public static LiteralArgumentBuilder<CommandSourceStack> register() {
+        return Commands.literal("cleanup")
                 .executes(ctx -> execute(ctx.getSource()));
     }
 
-    private static int execute(ServerCommandSource source) {
+    private static int execute(CommandSourceStack source) {
         log.sendInfo(
                 source,
                 "Deleted: {} files.",
