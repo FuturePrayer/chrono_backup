@@ -1,0 +1,63 @@
+{
+  "text.autoconfig.chronobackup.title": "ChronoBackup Configuration",
+
+  "text.autoconfig.chronobackup.category.default": "General",
+  "text.autoconfig.chronobackup.category.Create": "Backup settings",
+  "text.autoconfig.chronobackup.category.Restore": "Restore",
+  "text.autoconfig.chronobackup.category.Manage": "Management",
+
+  "text.autoconfig.chronobackup.option.backupInterval": "Backup Interval",
+  "text.autoconfig.chronobackup.option.backupInterval.@Tooltip": "Time between each automatic backup (in seconds)",
+
+  "text.autoconfig.chronobackup.option.restoreDelay": "Restore Delay",
+  "text.autoconfig.chronobackup.option.restoreDelay.@Tooltip": "In seconds",
+
+  "text.autoconfig.chronobackup.option.broadcastBackupStart": "Announce backup start",
+
+  "text.autoconfig.chronobackup.option.broadcastBackupDone": "Announce backup done",
+
+  "text.autoconfig.chronobackup.option.doBackupsOnEmptyServer": "Make automatic backups on empty server",
+
+  "text.autoconfig.chronobackup.option.shutdownBackup": "Make a backup on shutdown",
+
+  "text.autoconfig.chronobackup.option.backupOldWorlds": "Backup old worlds",
+
+  "text.autoconfig.chronobackup.option.perWorldBackup": "Use separate folders for different worlds",
+
+  "text.autoconfig.chronobackup.option.backupDirectoryPath": "Path to backup folder",
+
+  "text.autoconfig.chronobackup.option.fileBlacklist": "Blacklisted files",
+
+  "text.autoconfig.chronobackup.option.deleteOldBackupAfterRestore": "Delete restored backup",
+
+  "text.autoconfig.chronobackup.option.backupsToKeep": "Number of backups to keep",
+
+  "text.autoconfig.chronobackup.option.maxAge": "Max age of backup",
+  "text.autoconfig.chronobackup.option.maxAge.@Tooltip": "In seconds since creation",
+
+  "text.autoconfig.chronobackup.option.maxSize": "Max size of backup folder",
+  "text.autoconfig.chronobackup.option.maxSize.@Tooltip": "In KiBytes",
+
+  "text.autoconfig.chronobackup.option.compression": "Compression level",
+  "text.autoconfig.chronobackup.option.compression.@Tooltip": "Only affects zip",
+
+  "text.autoconfig.chronobackup.option.compressionCoreCountLimit": "Max number of cores used for compression",
+  "text.autoconfig.chronobackup.option.compressionCoreCountLimit.@Tooltip": "Set to 0 to use all available cores",
+
+  "text.autoconfig.chronobackup.option.format": "Archive and compression format",
+  "text.autoconfig.chronobackup.option.format.@Tooltip": "See the ChronoBackup documentation for available formats",
+
+  "text.autoconfig.chronobackup.option.integrityVerificationMode": "Verify backup integrity",
+  "text.autoconfig.chronobackup.option.integrityVerificationMode.@Tooltip": "DO NOT ALTER unless fully aware of consequences",
+
+  "text.autoconfig.chronobackup.option.permissionLevel": "Min permission level",
+
+  "text.autoconfig.chronobackup.option.alwaysSingleplayerAllowed": "Always allow on single-player",
+
+  "text.autoconfig.chronobackup.option.playerWhitelist": "Admin Whitelist",
+
+  "text.autoconfig.chronobackup.option.playerBlacklist": "Admin Blacklist",
+
+  "text.autoconfig.chronobackup.option.dateTimeFormat": "Date&Time format",
+  "text.autoconfig.chronobackup.option.dateTimeFormat.@Tooltip": "See Java DateTimeFormatter patterns"
+}

@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "cn.suhoan.chronobackup.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "DedicatedServerWatchdogMixin",
+    "MinecraftServerSessionAccessor"
+  ],
+  "client": [
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

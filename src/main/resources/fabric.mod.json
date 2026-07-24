@@ -1,14 +1,15 @@
 {
   "schemaVersion": 1,
-  "id": "textile_backup",
+  "id": "chronobackup",
   "version": "${version}",
 
-  "name": "Textile Backup",
-  "description": "Configurable, fully server-sided backup mod for Fabric",
+  "name": "ChronoBackup",
+  "description": "Configurable, fully server-sided backup mod for Fabric. A derivative of Textile Backup.",
   "authors": [
-    "Szum123321"
+    "suhoan"
   ],
   "contributors": [
+    "Szum123321 (original author of Textile Backup)",
     "1a2s3d4f1",
     "pm709",
     "Harveykang",
@@ -16,25 +17,25 @@
     "IzzyBizzy45"
   ],
   "contact": {
-    "homepage": "https://www.curseforge.com/minecraft/mc-mods/textile-backup",
-    "issues": "https://github.com/Szum123321/textile_backup/issues",
-    "sources": "https://github.com/Szum123321/textile_backup"
+    "homepage": "",
+    "issues": "",
+    "sources": ""
   },
 
   "license": "GPLv3",
-  "icon": "assets/textile_backup/textile_backup.png",
+  "icon": "assets/chronobackup/icon.png",
 
   "environment": "*",
   "entrypoints": {
     "main": [
-      "net.szum123321.textile_backup.TextileBackup"
+      "cn.suhoan.chronobackup.ChronoBackup"
     ],
     "modmenu": [
-      "net.szum123321.textile_backup.client.ModMenuEntry"
+      "cn.suhoan.chronobackup.client.ModMenuEntry"
     ]
   },
   "mixins": [
-    "textile_backup.mixins.json"
+    "chronobackup.mixins.json"
   ],
 
   "depends": {
@@ -46,12 +47,5 @@
   },
   "recommends": {
     "modmenu": "*"
-  },
-
-  "custom": {
-    "modupdater": {
-      "strategy": "curseforge",
-      "projectID": 359893
-    }
   }
 }
