@@ -98,17 +98,26 @@ public record ExecutableBackup(@NotNull MinecraftServer server,
             Globals.INSTANCE.disableWatchdog = true;
             //I think I should synchronise these two next calls...
 
-            //Execute following call on the server executor
-            server.executeIfPossible(() -> {
-                if (save) { //save the world
-                    // We need to flush everything as next thing we'll be copying all the files.
-                    // this is mostly the reason for #81 - minecraft doesn't flush during scheduled saves.
-                    log.sendInfoAL(this.commandSource, "Saving server...");
+            // Run the world-save + auto-save-disable on the server thread, synchronously,
+            // so that the file copy below never reads a half-flushed world.
+            //
+            // Normal backups: the server is running, so we submit the task and block
+            //   until the main thread completes it.
+            // Restore-time "Old_World" backups: the server thread is already dead
+            //   (halt() already flushed the world to disk), so there is nothing to
+            //   submit — we skip the save step and proceed straight to copying files.
+            if (server.getRunningThread().isAlive()) {
+                server.submit(() -> {
+                    if (save) { //save the world
+                        // We need to flush everything as next thing we'll be copying all the files.
+                        // this is mostly the reason for #81 - minecraft doesn't flush during scheduled saves.
+                        log.sendInfoAL(this.commandSource, "Saving server...");
 
-                    server.saveAllChunks(true, true, false);
-                }
-                state.set(Optional.of(WorldSavingState.disable(server)));
-            });
+                        server.saveAllChunks(true, true, false);
+                    }
+                    state.set(Optional.of(WorldSavingState.disable(server)));
+                }).join();
+            }
 
             Globals.INSTANCE.updateTMPFSFlag(server);
 
