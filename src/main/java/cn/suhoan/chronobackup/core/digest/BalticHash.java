@@ -34,40 +34,71 @@ public class BalticHash implements Hash {
     //SeaHash IV
     protected final static long[] IV = { 0x16f11fe89b0d677cL, 0xb480a793d8e6c86cL, 0x6fe2e5aaf078ebc9L, 0x14f994a4c5259381L };
     private final long[] state = Arrays.copyOf(IV, IV.length);
-    protected final int buffer_limit = state.length * Long.BYTES;
-    protected final byte[] _byte_buffer = new byte[(state.length + 1) * Long.BYTES];
+    private static final int BUFFER_LIMIT = IV.length * Long.BYTES; // 32
+    private final byte[] _byte_buffer = new byte[(IV.length + 1) * Long.BYTES]; // 40
     //Enforce endianness
-    protected final ByteBuffer buffer = ByteBuffer.wrap(_byte_buffer).order(ByteOrder.LITTLE_ENDIAN);
-    protected long hashed_data_length = 0;
+    private final ByteBuffer buffer = ByteBuffer.wrap(_byte_buffer).order(ByteOrder.LITTLE_ENDIAN);
+    private long hashed_data_length = 0;
 
     public void update(int b) {
         buffer.put((byte)b);
         hashed_data_length += 1;
-        if (buffer.position() >= buffer_limit) round();
+        if (buffer.position() >= BUFFER_LIMIT) round();
     }
 
     public void update(long b) {
         buffer.putLong(b);
         hashed_data_length += Long.BYTES;
-        if(buffer.position() >= buffer_limit) round();
+        if(buffer.position() >= BUFFER_LIMIT) round();
     }
 
     public void update(byte[] data, int off, int len) {
         int pos = 0;
+
+        // Fast path: when the internal buffer is empty, process full 32-byte blocks
+        // directly from the source array without copying into _byte_buffer. This skips
+        // the per-32-byte System.arraycopy + ByteBuffer position gymnastics, which was
+        // the dominant cost for large bulk updates (e.g. 8 KB read buffers). The result
+        // is mathematically identical to the slow path.
+        if (buffer.position() == 0) {
+            int blocksEnd = len - (len % BUFFER_LIMIT);
+            while (pos < blocksEnd) {
+                int o = off + pos;
+                state[0] ^= getLongLE(data, o);      state[0] = xorshift64star(state[0]);
+                state[1] ^= getLongLE(data, o + 8);  state[1] = xorshift64star(state[1]);
+                state[2] ^= getLongLE(data, o + 16); state[2] = xorshift64star(state[2]);
+                state[3] ^= getLongLE(data, o + 24); state[3] = xorshift64star(state[3]);
+                pos += BUFFER_LIMIT;
+            }
+        }
+
+        // Slow path: handle the remaining tail (< 32 bytes) via the internal buffer.
         while(pos < len) {
-            int n = Math.min(len - pos, buffer_limit - buffer.position());
+            int n = Math.min(len - pos, BUFFER_LIMIT - buffer.position());
             System.arraycopy(data, off + pos, _byte_buffer, buffer.position(), n);
             pos += n;
             buffer.position(buffer.position() + n);
-            if(buffer.position() >= buffer_limit) round();
+            if(buffer.position() >= BUFFER_LIMIT) round();
         }
 
         hashed_data_length += len;
     }
 
+    // Read a little-endian long directly from a byte array (matches ByteBuffer order).
+    private static long getLongLE(byte[] d, int i) {
+        return  (long)(d[i]    & 0xff)
+             | ((long)(d[i+1] & 0xff) << 8)
+             | ((long)(d[i+2] & 0xff) << 16)
+             | ((long)(d[i+3] & 0xff) << 24)
+             | ((long)(d[i+4] & 0xff) << 32)
+             | ((long)(d[i+5] & 0xff) << 40)
+             | ((long)(d[i+6] & 0xff) << 48)
+             | ((long)(d[i+7] & 0xff) << 56);
+    }
+
     public long getValue() {
         if(buffer.position() != 0) {
-            while(buffer.position() < buffer_limit) buffer.put((byte)0);
+            while(buffer.position() < BUFFER_LIMIT) buffer.put((byte)0);
             round();
         }
 
@@ -84,13 +115,18 @@ public class BalticHash implements Hash {
         int p = buffer.position();
         buffer.rewind();
 
-        for(int i = 0; i < 4; i++) state[i] ^= buffer.getLong();
-        for(int i = 0; i < 4; i++) state[i] = xorshift64star(state[i]);
+        // Merge the XOR and xorshift into a single loop so each state[i] stays
+        // in a register instead of being reloaded from the array in a second pass.
+        for(int i = 0; i < 4; i++) state[i] = xorshift64star(state[i] ^ buffer.getLong());
 
-        if(p > buffer_limit) {
-            System.arraycopy(_byte_buffer, buffer_limit, _byte_buffer, 0, buffer.limit() - p);
+        if(p > BUFFER_LIMIT) {
+            // Carry over the overflow bytes (update(long) can push position past 32).
+            System.arraycopy(_byte_buffer, BUFFER_LIMIT, _byte_buffer, 0, buffer.limit() - p);
             buffer.position(buffer.limit() - p);
-        } else buffer.rewind();
+        } else {
+            // p == BUFFER_LIMIT: nothing to carry, reset position to 0 for the next block.
+            buffer.rewind();
+        }
     }
 
     long xorshift64star(long s) {

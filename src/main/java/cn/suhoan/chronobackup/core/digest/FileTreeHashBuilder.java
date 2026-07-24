@@ -28,6 +28,8 @@ import cn.suhoan.chronobackup.core.CompressionStatus;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.LongAdder;
 
 /**
  * What this class does is it collects the hashed files and combines them into a single number,
@@ -35,8 +37,12 @@ import java.util.concurrent.CountDownLatch;
  */
 public class FileTreeHashBuilder {
     private final static ChronoLogger log = new ChronoLogger(ChronoBackup.MOD_NAME);
-    private final Object lock = new Object();
-    private long hash = 0, filesProcessed = 0, filesTotalSize = 0;
+    // Lock-free accumulators: update() is called from ParallelZip scatter worker threads,
+    // so we avoid synchronized in favour of atomics. XOR is commutative & associative,
+    // so the final combined hash is independent of the per-file arrival order.
+    private final AtomicLong hash = new AtomicLong();
+    private final LongAdder filesProcessed = new LongAdder();
+    private final LongAdder filesTotalSize = new LongAdder();
 
     private final CountDownLatch latch;
 
@@ -45,15 +51,11 @@ public class FileTreeHashBuilder {
     }
 
     public void update(Path path, long newHash, long bytes) throws IOException {
-        if(path.getFileName().toString().equals(CompressionStatus.DATA_FILENAME)) return;
-
         latch.countDown();
 
-        synchronized (lock) {
-            this.hash ^= newHash;
-            filesTotalSize += bytes;
-            filesProcessed++;
-        }
+        hash.accumulateAndGet(newHash, (a, b) -> a ^ b);
+        filesTotalSize.add(bytes);
+        filesProcessed.increment();
     }
 
     public int getRemaining() { return (int) latch.getCount(); }
@@ -65,10 +67,13 @@ public class FileTreeHashBuilder {
 
         var hasher = Globals.CHECKSUM_SUPPLIER.get();
 
-        log.debug("Closing: files: {}, bytes {}, raw hash {}", filesProcessed, filesTotalSize, hash);
-        hasher.update(hash);
-        hasher.update(filesProcessed);
-        hasher.update(filesTotalSize);
+        long h = hash.get();
+        long fp = filesProcessed.sum();
+        long fts = filesTotalSize.sum();
+        log.debug("Closing: files: {}, bytes {}, raw hash {}", fp, fts, h);
+        hasher.update(h);
+        hasher.update(fp);
+        hasher.update(fts);
 
         return hasher.getValue();
     }

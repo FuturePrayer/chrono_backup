@@ -21,16 +21,18 @@
 package cn.suhoan.chronobackup.core.create;
 
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class BrokenFileHandler {
-    private final Map<String, Exception> store = new HashMap<>();
+    // Concurrent: ParallelZip scatter worker threads call handle() concurrently
+    // (via HashingInputStream.close), so this map must be thread-safe.
+    private final Map<String, Exception> store = new ConcurrentHashMap<>();
     public void handle(Path file, Exception e) { store.put(file.toString(), e); }
 
     public boolean valid() { return store.isEmpty(); }
 
     public Map<String, Exception> get() {
-        return store;
+        return Map.copyOf(store);
     }
 }

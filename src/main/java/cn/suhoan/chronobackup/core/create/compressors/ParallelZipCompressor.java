@@ -57,6 +57,7 @@ public class ParallelZipCompressor extends ZipCompressor {
 	};
 
 	private ParallelScatterZipCreator scatterZipCreator;
+	private ExecutorService scatterExecutor;
 
 	public static ParallelZipCompressor getInstance() {
 		return new ParallelZipCompressor();
@@ -64,8 +65,19 @@ public class ParallelZipCompressor extends ZipCompressor {
 
 	@Override
 	protected OutputStream createArchiveOutputStream(OutputStream stream, ExecutableBackup ctx, int coreLimit) {
-		scatterZipCreator = new ParallelScatterZipCreator(Executors.newFixedThreadPool(coreLimit));
+		scatterExecutor = Executors.newFixedThreadPool(coreLimit);
+		scatterZipCreator = new ParallelScatterZipCreator(scatterExecutor);
 		return super.createArchiveOutputStream(stream, ctx, coreLimit);
+	}
+
+	@Override
+	public void close() {
+		// Ensure the scatter thread pool is always shut down, even on the exception
+		// path where writeTo() is never reached (e.g. NoSpaceLeftOnDeviceException).
+		if (scatterExecutor != null && !scatterExecutor.isShutdown()) {
+			scatterExecutor.shutdown();
+		}
+		super.close();
 	}
 
 	@Override

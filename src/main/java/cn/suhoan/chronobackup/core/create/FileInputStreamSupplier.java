@@ -25,6 +25,7 @@ import cn.suhoan.chronobackup.ChronoLogger;
 import cn.suhoan.chronobackup.core.digest.FileTreeHashBuilder;
 import cn.suhoan.chronobackup.core.digest.HashingInputStream;
 
+import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -38,7 +39,9 @@ public record FileInputStreamSupplier(Path path, String name, FileTreeHashBuilde
     @Override
     public InputStream getInputStream() throws IOException {
         try {
-            return new HashingInputStream(Files.newInputStream(path), path, hashTreeBuilder, brokenFileHandler);
+            return new HashingInputStream(
+                    new BufferedInputStream(Files.newInputStream(path), 65536),
+                    path, hashTreeBuilder, brokenFileHandler);
         } catch (IOException e) {
             //Probably good idea to just put it here. In the case an exception is thrown here, it could be possible
             //The latch would have never been lifted

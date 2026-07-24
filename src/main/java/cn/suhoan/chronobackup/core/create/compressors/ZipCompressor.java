@@ -39,6 +39,8 @@ import java.util.zip.ZipEntry;
 
 public class ZipCompressor extends AbstractCompressor {
     private final static ConfigHelper config = ConfigHelper.INSTANCE;
+    // .dat files small enough to read into memory for single-pass CRC + write.
+    private static final long IN_MEMORY_CRC_THRESHOLD = 16 * 1024 * 1024; // 16 MiB
 
     public static ZipCompressor getInstance() {
         return new ZipCompressor();
@@ -81,33 +83,66 @@ public class ZipCompressor extends AbstractCompressor {
                 Path file = input.getPath().get();
                 entry = (ZipArchiveEntry) ((ZipArchiveOutputStream) arc).createArchiveEntry(file, input.getName());
                 if (isDotDat(file.toString())) {
+                    // .dat files are already gzip-compressed, so store them verbatim.
+                    // For STORED entries the CRC must be known up-front, but instead of
+                    // reading the file a second time just for CRC (like the old getCRC did),
+                    // we read once through the HashingInputStream into memory and derive
+                    // both the CRC and the archive payload from the same bytes.
                     entry.setMethod(ZipEntry.STORED);
-                    entry.setSize(Files.size(file));
-                    entry.setCompressedSize(Files.size(file));
-                    entry.setCrc(getCRC(file));
-                } else entry.setMethod(ZipEntry.DEFLATED);
+                    long size = Files.size(file);
+                    entry.setSize(size);
+                    entry.setCompressedSize(size);
 
-                ((ZipArchiveOutputStream)arc).putArchiveEntry(entry);
-
-                IOUtils.copy(fileInputStream, arc);
+                    if (size <= IN_MEMORY_CRC_THRESHOLD) {
+                        byte[] data = readAllBytes(fileInputStream, (int) size);
+                        Checksum sum = new CRC32();
+                        sum.update(data, 0, data.length);
+                        entry.setCrc(sum.getValue());
+                        ((ZipArchiveOutputStream) arc).putArchiveEntry(entry);
+                        arc.write(data, 0, data.length);
+                    } else {
+                        // Fallback for unexpectedly large .dat: keep old two-pass behaviour.
+                        entry.setCrc(getCRC(file));
+                        ((ZipArchiveOutputStream) arc).putArchiveEntry(entry);
+                        IOUtils.copy(fileInputStream, arc);
+                    }
+                } else {
+                    entry.setMethod(ZipEntry.DEFLATED);
+                    ((ZipArchiveOutputStream) arc).putArchiveEntry(entry);
+                    IOUtils.copy(fileInputStream, arc);
+                }
             }
 
             ((ZipArchiveOutputStream)arc).closeArchiveEntry();
         }
     }
 
+    // Read fully from a stream into a byte[] of the expected size.
+    private static byte[] readAllBytes(InputStream in, int expectedSize) throws IOException {
+        byte[] data = new byte[expectedSize];
+        int read = 0;
+        while (read < expectedSize) {
+            int n = in.read(data, read, expectedSize - read);
+            if (n < 0) break;
+            read += n;
+        }
+        return data;
+    }
+
     //*.dat files are already compressed with gzip which uses the same algorithm as zip so there's no point in compressing it again
     protected static boolean isDotDat(String filename) {
-        String[] arr = filename.split("\\.");
-        return arr[arr.length - 1].contains("dat"); //includes dat_old
+        int dot = filename.lastIndexOf('.');
+        if (dot < 0) return false;
+        String ext = filename.substring(dot + 1);
+        return ext.equals("dat") || ext.equals("dat_old"); // exact match, no regex
     }
 
     protected static long getCRC(Path file) throws IOException {
         Checksum sum = new CRC32();
-        byte[] buffer = new byte[8192];
+        byte[] buffer = new byte[65536];
         int len;
 
-        try (InputStream stream = Files.newInputStream(file)) {
+        try (InputStream stream = new BufferedInputStream(Files.newInputStream(file), 65536)) {
             while ((len = stream.read(buffer)) != -1) sum.update(buffer, 0, len);
         } catch (IOException e) {
             throw new IOException("Error while calculating CRC of: " + file.toAbsolutePath(), e);

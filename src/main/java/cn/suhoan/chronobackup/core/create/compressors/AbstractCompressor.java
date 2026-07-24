@@ -52,7 +52,7 @@ public abstract class AbstractCompressor {
         BrokenFileHandler brokenFileHandler = new BrokenFileHandler(); //Basically a hashmap storing files and their respective exceptions
 
         try (OutputStream outStream = Files.newOutputStream(outputFile);
-             BufferedOutputStream bufferedOutputStream = new BufferedOutputStream(outStream);
+             BufferedOutputStream bufferedOutputStream = new BufferedOutputStream(outStream, 65536);
              OutputStream arc = createArchiveOutputStream(bufferedOutputStream, ctx, coreLimit);
              Stream<Path> fileStream = Files.walk(inputFile)) {
 

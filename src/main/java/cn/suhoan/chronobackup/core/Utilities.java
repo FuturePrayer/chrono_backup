@@ -38,6 +38,7 @@ import java.io.IOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
@@ -116,12 +117,23 @@ public class Utilities {
 		return path;
 	}
 
+	// Pre-allocated constants so we don't reconstruct a Path on every file visit.
+	private static final Path SESSION_LOCK = Path.of("session.lock");
+	private static final Path STATUS_FILE = Path.of(CompressionStatus.DATA_FILENAME);
+
 	public static boolean isBlacklisted(Path path) {
-		if (path.getFileName().equals(Path.of("session.lock"))) return true;
+		Path fileName = path.getFileName();
+		if (SESSION_LOCK.equals(fileName)) return true;
+		if (STATUS_FILE.equals(fileName)) return true;
 
-		if(path.getFileName().equals(Path.of(CompressionStatus.DATA_FILENAME))) return true;
+		List<String> blacklist = config.get().fileBlacklist;
+		if (blacklist.isEmpty()) return false;
 
-		return config.get().fileBlacklist.stream().anyMatch(path::startsWith);
+		// path::startsWith checks a path prefix (e.g. "logs" matches "logs/foo").
+		for (String entry : blacklist) {
+			if (path.startsWith(entry)) return true;
+		}
+		return false;
 	}
 
 	public static DateTimeFormatter getDateTimeFormatter() {
